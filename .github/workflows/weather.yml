@@ -1,8 +1,6 @@
 name: weather
 on:
-  workflow_dispatch: {}
-  schedule:
-    - cron: "23 6 * * *"   # once a day; weather can be back-filled, so a missed run costs nothing
+  workflow_dispatch: {}   # manual only: the polling chain already fetches weather every ~3 hours
 permissions:
   contents: write
 concurrency:

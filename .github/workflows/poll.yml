@@ -36,7 +36,7 @@ jobs:
             if [ -f weather_hourly.csv ]; then git add weather_hourly.csv; fi
             if ! git diff --cached --quiet; then
               git commit -qm "update disruptions"
-              git pull -q --rebase --autostash || true
+              git pull -q --rebase --autostash || git rebase --abort || true
               git push -q || echo "push failed, will retry next round"
             fi
             sleep 120
