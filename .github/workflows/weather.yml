@@ -1,0 +1,32 @@
+name: weather
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "23 6 * * *"   # once a day; weather can be back-filled, so a missed run costs nothing
+permissions:
+  contents: write
+concurrency:
+  group: weather
+  cancel-in-progress: false
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python weather_fetch.py
+      - name: Commit if changed
+        run: |
+          git config user.name "weather-bot"
+          git config user.email "weather-bot@users.noreply.github.com"
+          git add weather_hourly.csv
+          if ! git diff --cached --quiet; then
+            git commit -qm "update weather"
+            for i in 1 2 3; do
+              git pull -q --rebase --autostash && git push -q && break
+              sleep 10
+            done
+          fi
