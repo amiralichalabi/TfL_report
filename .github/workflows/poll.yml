@@ -26,14 +26,9 @@ jobs:
           git config user.name "poller"
           git config user.email "poller@users.noreply.github.com"
           END=$((SECONDS + 20400))
-          N=0
           while [ $SECONDS -lt $END ]; do
             python step2_poll_tfl.py --once || echo "poll failed, will retry"
-            # weather: at the start of each run and then every ~3 hours (cheap, back-fills itself)
-            if [ $((N % 90)) -eq 0 ]; then python weather_fetch.py || echo "weather failed"; fi
-            N=$((N + 1))
             git add disruptions.db disruptions.csv
-            if [ -f weather_hourly.csv ]; then git add weather_hourly.csv; fi
             if ! git diff --cached --quiet; then
               git commit -qm "update disruptions"
               git pull -q --rebase --autostash || git rebase --abort || true
