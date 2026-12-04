@@ -1,0 +1,10 @@
+{
+  "District":         {"od": "OD1", "origin": "Wimbledon", "destination": "Embankment"},
+  "Piccadilly":       {"od": "OD2", "origin": "Heathrow Terminal 5", "destination": "King's Cross St Pancras"},
+  "Mildmay":          {"od": "OD3", "origin": "Highbury & Islington", "destination": "Willesden Junction"},
+  "Northern":         {"od": "OD4", "origin": "Camden Town", "destination": "London Bridge"},
+  "Elizabeth line":   {"od": "OD5", "origin": "Paddington", "destination": "Liverpool Street"},
+  "Central":          {"od": "OD6", "origin": "Stratford", "destination": "Oxford Circus"},
+  "Jubilee":          {"od": "OD7", "origin": "Canary Wharf", "destination": "Waterloo"},
+  "Metropolitan":     {"od": "OD8", "origin": "Harrow-on-the-Hill", "destination": "Liverpool Street"}
+}

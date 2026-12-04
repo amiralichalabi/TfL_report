@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 concurrency:
   group: poll-tfl
   cancel-in-progress: false
@@ -22,13 +23,16 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - name: Poll every 2 minutes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config user.name "poller"
           git config user.email "poller@users.noreply.github.com"
           END=$((SECONDS + 20400))
           while [ $SECONDS -lt $END ]; do
             python step2_poll_tfl.py --once || echo "poll failed, will retry"
-            git add disruptions.db disruptions.csv
+            python alert_check.py || echo "alert check failed"
+            git add disruptions.db disruptions.csv alerts_state.json
             if ! git diff --cached --quiet; then
               git commit -qm "update disruptions"
               git pull -q --rebase --autostash || git rebase --abort || true
