@@ -3,7 +3,7 @@ and post a summary comment on the GitHub issue once all stages complete.
 
 Usage:
   python planner_probe.py            # Run all due probe jobs from disruptions.db
-  python planner_probe.py --test OD1 # Dry-run test for OD1 right now (no DB write)
+  python planner_probe.py --test OD5 # Dry-run test for OD5 right now (no DB write)
 """
 import argparse
 import csv
@@ -22,8 +22,9 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 CSV_FIELDS = [
     "probed_utc", "disruption_key", "od", "line", "severity", "offset_min", "planner",
     "top_duration_min", "num_alternatives", "top_lines_used", "avoids_target_line",
-    "has_alert", "alerts_in_planner", "alert_clarity_score", "alternative_quality_score",
-    "rerouting_effective", "alert_matches_official", "agent_reasoning", "issue_number",
+    "has_alert", "alerts_in_planner", "segment_impact", "alert_clarity_score",
+    "alternative_quality_score", "rerouting_effective", "alert_matches_official",
+    "agent_reasoning", "issue_number",
 ]
 
 
@@ -58,6 +59,7 @@ def init_db(db):
         avoids_target_line INTEGER,
         has_alert INTEGER,
         alerts_in_planner TEXT,
+        segment_impact TEXT,
         alert_clarity_score INTEGER,
         alternative_quality_score INTEGER,
         rerouting_effective INTEGER,
@@ -65,6 +67,11 @@ def init_db(db):
         agent_reasoning TEXT,
         issue_number INTEGER
     )""")
+    # Safe migration for existing databases created before segment_impact was added
+    try:
+        db.execute("ALTER TABLE planner_probes ADD COLUMN segment_impact TEXT")
+    except sqlite3.OperationalError:
+        pass
     db.execute("""
     CREATE TABLE IF NOT EXISTS issue_comments (
         disruption_key TEXT PRIMARY KEY,
@@ -196,9 +203,10 @@ def query_google_routes(target):
     }
 
 
-def evaluate_with_gemini(line, severity, description, offset_min, probe):
+def evaluate_with_gemini(origin, destination, line, severity, description, offset_min, probe):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     fallback = {
+        "segment_impact": "unknown",
         "alert_clarity_score": None,
         "alternative_quality_score": None,
         "rerouting_effective": probe["avoids_target_line"],
@@ -209,22 +217,34 @@ def evaluate_with_gemini(line, severity, description, offset_min, probe):
         return fallback
 
     prompt = f"""You are a transport research evaluator assessing a journey planner's response to a live London transit disruption.
+
+CRITICAL RULES:
+1. First determine "segment_impact": whether the official disruption actually impacts the traveler's specific segment from "{origin}" to "{destination}" on the {line} line ("severe", "minor", or "none"). Many London disruptions only affect one branch or outer section while the central/tested segment runs with minor delays or good service.
+2. If "segment_impact" is "none" or "minor", do NOT penalize the planner for still routing via {line}; evaluate "alternative_quality_score" and "rerouting_effective" fairly based on whether keeping the route is sensible (rerouting_effective can be true when keeping the line is optimal).
+3. Ignore unrelated station-level lift/escalator/step-free-access alerts when judging "alert_matches_official" for a line-level service disruption.
+
 Return ONLY valid JSON with these exact keys:
-- "alert_clarity_score": integer 1 to 5 (1=no alert shown, 5=clear, specific, actionable alert)
-- "alternative_quality_score": integer 1 to 5 (1=poor/still routes onto disrupted line with no viable backup, 5=fast, logical alternatives avoiding disruption)
-- "rerouting_effective": boolean (true if the top route sensibly avoids the disrupted line or handles minor/partial impact well)
-- "alert_matches_official": boolean (true if the planner alert reflects the official disruption)
+- "segment_impact": string ("severe", "minor", or "none")
+- "alert_clarity_score": integer 1 to 5 (1=no relevant line alert shown, 5=clear, specific, actionable alert)
+- "alternative_quality_score": integer 1 to 5 (1=poor routing choice given the actual segment impact, 5=optimal routing/alternatives for the actual segment impact)
+- "rerouting_effective": boolean (true if the top route is a sensible choice given the actual segment_impact)
+- "alert_matches_official": boolean (true if the planner alert reflects the official line disruption, ignoring unrelated lift/escalator notices)
 - "reasoning": concise 1-2 sentence academic justification in English.
+
+Tested Trip:
+- Origin: {origin}
+- Destination: {destination}
+- Target line: {line}
 
 Official TfL Disruption:
 - Line: {line}
-- Severity: {severity}
+- Reported line-level severity: {severity}
 - Description: {description[:500]}
 
 Planner Response at t+{offset_min} min ({probe['planner']}):
 - Top route duration: {probe['top_duration_min']} min
 - Top route lines used: {probe['top_lines_used'] or 'None'}
-- Avoids disrupted line: {probe['avoids_target_line']}
+- Avoids target line: {probe['avoids_target_line']}
 - Alternatives returned ({probe['num_alternatives']}): {probe['alternatives_summary']}
 - Planner alerts shown: {probe['alerts_in_planner'] or 'None'}
 """
@@ -242,6 +262,7 @@ Planner Response at t+{offset_min} min ({probe['planner']}):
         text = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
         parsed = json.loads(text)
         return {
+            "segment_impact": str(parsed.get("segment_impact", "unknown")).lower(),
             "alert_clarity_score": parsed.get("alert_clarity_score"),
             "alternative_quality_score": parsed.get("alternative_quality_score"),
             "rerouting_effective": bool(parsed.get("rerouting_effective")),
@@ -284,8 +305,9 @@ def post_completed_issue_summaries(db):
             continue
 
         probes = db.execute("""
-            SELECT offset_min, planner, top_duration_min, avoids_target_line, has_alert,
-                   alert_clarity_score, alternative_quality_score, top_lines_used, agent_reasoning
+            SELECT offset_min, planner, top_duration_min, segment_impact, avoids_target_line,
+                   alert_matches_official, alert_clarity_score, alternative_quality_score,
+                   top_lines_used, agent_reasoning
             FROM planner_probes
             WHERE disruption_key = ?
             ORDER BY planner, offset_min
@@ -296,17 +318,17 @@ def post_completed_issue_summaries(db):
         lines = [
             "### Automated Multi-Stage Probe Summary",
             "",
-            "| Stage | Planner | Duration | Avoids Line | Alert Shown | Clarity (1-5) | Alt Quality (1-5) | Top Route |",
-            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
+            "| Stage | Planner | Duration | Segment Impact | Avoids Line | Line Alert Matched | Clarity (1-5) | Alt Quality (1-5) | Top Route |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
-        for off, pl, dur, av, al, cl, aq, route, _ in probes:
+        for off, pl, dur, imp, av, matched, cl, aq, route, _ in probes:
             lines.append(
                 f"| t+{off}m | {pl} | {dur if dur is not None else '-'} min | "
-                f"{'Yes' if av else 'No'} | {'Yes' if al else 'No'} | "
+                f"{imp or '-'} | {'Yes' if av else 'No'} | {'Yes' if matched else 'No'} | "
                 f"{cl or '-'} | {aq or '-'} | {route or '-'} |"
             )
         lines.append("")
-        lines.append(f"**Latest Agent Note:** {probes[-1][8]}")
+        lines.append(f"**Latest Agent Note:** {probes[-1][9]}")
 
         r = requests.post(
             f"https://api.github.com/repos/{repo}/issues/{issue_num}/comments",
@@ -350,24 +372,27 @@ def run_due_jobs():
                 probe = fn(target)
                 if probe is None:
                     continue
-                ev = evaluate_with_gemini(line, sev, desc, offset_min, probe)
+                ev = evaluate_with_gemini(
+                    target["origin"], target["destination"], line, sev, desc, offset_min, probe
+                )
                 db.execute("""
                     INSERT INTO planner_probes (
                         probed_utc, disruption_key, od, line, severity, offset_min, planner,
                         top_duration_min, num_alternatives, top_lines_used, avoids_target_line,
-                        has_alert, alerts_in_planner, alert_clarity_score, alternative_quality_score,
-                        rerouting_effective, alert_matches_official, agent_reasoning, issue_number
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        has_alert, alerts_in_planner, segment_impact, alert_clarity_score,
+                        alternative_quality_score, rerouting_effective, alert_matches_official,
+                        agent_reasoning, issue_number
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     probed_utc, dkey, od, line, sev, offset_min, probe["planner"],
                     probe["top_duration_min"], probe["num_alternatives"], probe["top_lines_used"],
                     int(probe["avoids_target_line"]), int(probe["has_alert"]), probe["alerts_in_planner"],
-                    ev["alert_clarity_score"], ev["alternative_quality_score"],
+                    ev["segment_impact"], ev["alert_clarity_score"], ev["alternative_quality_score"],
                     int(ev["rerouting_effective"]), int(ev["alert_matches_official"]),
                     ev["reasoning"], issue_num,
                 ))
                 any_ok = True
-                print(f"Probed {od} ({line}) t+{offset_min}m via {probe['planner']}: avoids={probe['avoids_target_line']}")
+                print(f"Probed {od} ({line}) t+{offset_min}m via {probe['planner']}: impact={ev['segment_impact']}, avoids={probe['avoids_target_line']}")
             except Exception as exc:
                 print(f"Probe error ({fn.__name__}, {od}, t+{offset_min}m): {exc}")
 
@@ -389,15 +414,19 @@ def run_dry_test(od_code):
     print(f"Testing {target['od']}: {target['origin']} -> {target['destination']} (target line: {line})")
     probe = query_tfl_journey(target)
     print("TfL Probe:", json.dumps(probe, indent=2, ensure_ascii=False))
-    ev = evaluate_with_gemini(
-        line, "Severe Delays", f"Simulated severe delays on {line} line due to signal failure.", 0, probe
+    sim_desc = (
+        f"Severe delays between Paddington and Reading/Heathrow Airport and MINOR DELAYS between Paddington "
+        f"and Abbey Wood while we deal with a trespasser on the track at West Ealing."
+        if od_code.upper() == "OD5"
+        else f"Simulated severe delays on {line} line due to signal failure."
     )
+    ev = evaluate_with_gemini(target["origin"], target["destination"], line, "Severe Delays", sim_desc, 0, probe)
     print("Gemini Eval:", json.dumps(ev, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--test", help="Run a live dry-run test for an OD code (e.g. OD1)")
+    parser.add_argument("--test", help="Run a live dry-run test for an OD code (e.g. OD5)")
     args = parser.parse_args()
     if args.test:
         run_dry_test(args.test)
