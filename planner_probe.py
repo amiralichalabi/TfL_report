@@ -203,7 +203,7 @@ def query_google_routes(target):
     }
 
 
-def evaluate_with_gemini(origin, destination, line, severity, description, offset_min, probe):
+def evaluate_with_gemini(origin, destination, line, severity, description, offset_min, probe, segment_context=""):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     fallback = {
         "segment_impact": "unknown",
@@ -234,7 +234,7 @@ Return ONLY valid JSON with these exact keys:
 Tested Trip:
 - Origin: {origin}
 - Destination: {destination}
-- Target line: {line}
+- Target line: {line}\n- Corridor / segment geography: {segment_context or "Not specified"}
 
 Official TfL Disruption:
 - Line: {line}
@@ -420,7 +420,7 @@ def run_dry_test(od_code):
         if od_code.upper() == "OD5"
         else f"Simulated severe delays on {line} line due to signal failure."
     )
-    ev = evaluate_with_gemini(target["origin"], target["destination"], line, "Severe Delays", sim_desc, 0, probe)
+    ev = evaluate_with_gemini(target["origin"], target["destination"], line, "Severe Delays", sim_desc, 0, probe, target.get("segment_context", ""))
     print("Gemini Eval:", json.dumps(ev, indent=2, ensure_ascii=False))
 
 

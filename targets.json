@@ -7,7 +7,8 @@
     "origin_lng": -0.1950,
     "dest_lat": 51.5074,
     "dest_lng": -0.1223,
-    "line_aliases": ["district"]
+    "line_aliases": ["district"],
+    "segment_context": "Wimbledon branch and central District line via Earl's Court, South Kensington, Victoria, and Westminster (9 stops). Not affected by Ealing Broadway, Richmond, or Upminster-only outer closures."
   },
   "Piccadilly": {
     "od": "OD2",
@@ -17,7 +18,8 @@
     "origin_lng": -0.1028,
     "dest_lat": 51.4941,
     "dest_lng": -0.1738,
-    "line_aliases": ["piccadilly"]
+    "line_aliases": ["piccadilly"],
+    "segment_context": "North-to-central Piccadilly line via Finsbury Park, King's Cross, Holborn, and Leicester Square (15 stops). Not affected by Heathrow/Uxbridge/Rayners Lane outer-west-only disruptions."
   },
   "Mildmay": {
     "od": "OD3",
@@ -27,7 +29,8 @@
     "origin_lng": -0.1040,
     "dest_lat": 51.5326,
     "dest_lng": -0.2445,
-    "line_aliases": ["mildmay", "overground"]
+    "line_aliases": ["mildmay", "overground"],
+    "segment_context": "North London section of the Mildmay line (Overground) via Camden Road, Hampstead Heath, and West Hampstead. Not affected by Stratford-east-only or Richmond/Clapham Junction-south-only disruptions."
   },
   "Northern": {
     "od": "OD4",
@@ -37,7 +40,8 @@
     "origin_lng": -0.1426,
     "dest_lat": 51.5052,
     "dest_lng": -0.0864,
-    "line_aliases": ["northern"]
+    "line_aliases": ["northern"],
+    "segment_context": "Bank branch of the Northern line via King's Cross St Pancras, Angel, Old Street, Moorgate, and Bank. Not affected by Charing Cross branch, High Barnet/Edgware outer-north, or Morden-south-only disruptions."
   },
   "Elizabeth line": {
     "od": "OD5",
@@ -47,7 +51,8 @@
     "origin_lng": -0.1755,
     "dest_lat": 51.5178,
     "dest_lng": -0.0823,
-    "line_aliases": ["elizabeth"]
+    "line_aliases": ["elizabeth"],
+    "segment_context": "Central trunk of the Elizabeth line calling at Bond Street, Tottenham Court Road, and Farringdon (4 stops). This segment IS directly between Abbey Wood and Reading/Heathrow terminals, and IS between Paddington and Abbey Wood. Only disruptions restricted to west of Paddington (e.g. Paddington-Reading/Heathrow only) or east of Liverpool Street (e.g. Whitechapel-Shenfield only) leave this segment clear."
   },
   "Central": {
     "od": "OD6",
@@ -57,7 +62,8 @@
     "origin_lng": -0.0053,
     "dest_lat": 51.5152,
     "dest_lng": -0.1419,
-    "line_aliases": ["central"]
+    "line_aliases": ["central"],
+    "segment_context": "East-to-central Central line via Stratford, Bethnal Green, Liverpool Street, Bank, and Holborn (10 stops). Not affected by Ealing Broadway/West Ruislip outer-west-only or Hainault/Epping outer-northeast-only disruptions."
   },
   "Jubilee": {
     "od": "OD7",
@@ -67,7 +73,8 @@
     "origin_lng": -0.0187,
     "dest_lat": 51.5036,
     "dest_lng": -0.1143,
-    "line_aliases": ["jubilee"]
+    "line_aliases": ["jubilee"],
+    "segment_context": "Central-east Jubilee line via Canada Water, Bermondsey, London Bridge, and Southwark. Not affected by Stanmore/Wembley Park outer-northwest-only or Stratford-east-only disruptions."
   },
   "Metropolitan": {
     "od": "OD8",
@@ -77,6 +84,7 @@
     "origin_lng": -0.3366,
     "dest_lat": 51.5178,
     "dest_lng": -0.0823,
-    "line_aliases": ["metropolitan"]
+    "line_aliases": ["metropolitan"],
+    "segment_context": "Main Metropolitan trunk via Wembley Park, Finchley Road, Baker Street, King's Cross St Pancras, and Moorgate. Not affected by Uxbridge, Amersham, Chesham, or Watford outer-branch-only disruptions west/north of Harrow-on-the-Hill."
   }
 }
