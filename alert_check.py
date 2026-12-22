@@ -1,10 +1,5 @@
-"""Open a GitHub issue ("test card") when a serious real-time disruption starts on a target line.
-
-GitHub then notifies the repo owner (email / mobile app). Runs after every poll.
-Rules: target lines in targets.json, category RealTime, serious severity, London time 08:00-21:00,
-at most MAX_PER_DAY alerts per London day, at least MIN_GAP_MIN minutes between alerts,
-and a per-line cooldown. State is kept in alerts_state.json.
-Without GITHUB_TOKEN it only prints (dry run).
+"""Open a GitHub issue ("test card") when a serious real-time disruption starts on a target line,
+and enqueue multi-stage planner probes (t+0, t+4, t+10, t+16 min) in disruptions.db.
 """
 import json
 import os
@@ -19,20 +14,40 @@ HOURS = (8, 21)          # London local time window
 MAX_PER_DAY = 3
 MIN_GAP_MIN = 60
 LINE_COOLDOWN_H = 3
+PROBE_OFFSETS_MIN = [0, 4, 10, 16]
 APPS = ["Google Maps", "Citymapper", "TfL Go", "Moovit"]
 LONDON, TEHRAN = ZoneInfo("Europe/London"), ZoneInfo("Asia/Tehran")
 STATE = "alerts_state.json"
 
 now = datetime.now(timezone.utc)
 targets = json.load(open("targets.json", encoding="utf-8"))
-state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+state = json.load(open(STATE, encoding="utf-8")) if os.path.exists(STATE) else {}
 last_checked = state.get("last_checked_utc") or now.isoformat(timespec="seconds")
 sent = state.get("sent", [])
 
 db = sqlite3.connect("disruptions.db")
+db.execute("""
+CREATE TABLE IF NOT EXISTS probe_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    disruption_key TEXT NOT NULL,
+    line TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    description TEXT NOT NULL,
+    od TEXT NOT NULL,
+    issue_number INTEGER,
+    offset_min INTEGER NOT NULL,
+    due_utc TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_utc TEXT NOT NULL
+)
+""")
+db.commit()
+
 rows = db.execute(
     "SELECT key, first_seen_utc, line, mode, severity, description FROM disruptions "
-    "WHERE first_seen_utc > ? AND category = 'RealTime' ORDER BY first_seen_utc", (last_checked,)).fetchall()
+    "WHERE first_seen_utc > ? AND category = 'RealTime' ORDER BY first_seen_utc",
+    (last_checked,),
+).fetchall()
 
 
 def London(ts):
@@ -51,8 +66,10 @@ def allowed(row):
         return False
     if any(now - datetime.fromisoformat(s["time"]) < timedelta(minutes=MIN_GAP_MIN) for s in sent):
         return False
-    if any(s["line"] == line and now - datetime.fromisoformat(s["time"]) < timedelta(hours=LINE_COOLDOWN_H)
-           for s in sent):
+    if any(
+        s["line"] == line and now - datetime.fromisoformat(s["time"]) < timedelta(hours=LINE_COOLDOWN_H)
+        for s in sent
+    ):
         return False
     return True
 
@@ -73,30 +90,52 @@ def card(row):
 
 **Planners:** {', '.join(APPS)}
 
-For each planner, record in `Test_log`: time the disruption first appears (UTC), whether the route avoids {line},
-alternative trip time, number of distinct alternatives, ratings (1-5), screenshot file name.
-Stop after 10 minutes if a planner shows nothing and write "not shown".
+*Automated API probes are scheduled for t+0, t+4, t+10, and t+16 min. A summary table will be posted below automatically once completed.*
 """
     return title, body
 
 
 def post(title, body):
+    """Create GitHub issue. Returns (ok: bool, issue_number: int | None)."""
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
     if not (repo and token):
         print("DRY RUN:", title)
-        return True
-    r = requests.post(f"https://api.github.com/repos/{repo}/issues",
-                      headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
-                      json={"title": title, "body": body, "assignees": [repo.split("/")[0]]}, timeout=30)
+        return True, None
+    r = requests.post(
+        f"https://api.github.com/repos/{repo}/issues",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+        json={"title": title, "body": body, "assignees": [repo.split("/")[0]]},
+        timeout=30,
+    )
     print("issue:", r.status_code, title)
-    return r.status_code < 300
+    if r.status_code < 300:
+        return True, r.json().get("number")
+    return False, None
+
+
+def enqueue_probes(row, issue_number):
+    key, first, line, mode, sev, desc = row
+    od = targets[line]["od"]
+    created = now.isoformat(timespec="seconds")
+    for offset in PROBE_OFFSETS_MIN:
+        due = (now + timedelta(minutes=offset)).isoformat(timespec="seconds")
+        db.execute(
+            """INSERT INTO probe_jobs
+               (disruption_key, line, severity, description, od, issue_number, offset_min, due_utc, status, created_utc)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)""",
+            (key, line, sev, desc, od, issue_number, offset, due, created),
+        )
+    db.commit()
 
 
 for row in rows:
     if allowed(row):
         title, body = card(row)
-        if post(title, body):
+        ok, issue_num = post(title, body)
+        if ok:
+            enqueue_probes(row, issue_num)
             sent.append({"key": row[0], "line": row[2], "time": now.isoformat(timespec="seconds")})
 
+db.close()
 state = {"last_checked_utc": now.isoformat(timespec="seconds"), "sent": sent[-200:]}
-json.dump(state, open(STATE, "w"), indent=1)
+json.dump(state, open(STATE, "w", encoding="utf-8"), indent=1)

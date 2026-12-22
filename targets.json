@@ -1,10 +1,82 @@
 {
-  "District":         {"od": "OD1", "origin": "Wimbledon", "destination": "Embankment"},
-  "Piccadilly":       {"od": "OD2", "origin": "Heathrow Terminal 5", "destination": "King's Cross St Pancras"},
-  "Mildmay":          {"od": "OD3", "origin": "Highbury & Islington", "destination": "Willesden Junction"},
-  "Northern":         {"od": "OD4", "origin": "Camden Town", "destination": "London Bridge"},
-  "Elizabeth line":   {"od": "OD5", "origin": "Paddington", "destination": "Liverpool Street"},
-  "Central":          {"od": "OD6", "origin": "Stratford", "destination": "Oxford Circus"},
-  "Jubilee":          {"od": "OD7", "origin": "Canary Wharf", "destination": "Waterloo"},
-  "Metropolitan":     {"od": "OD8", "origin": "Harrow-on-the-Hill", "destination": "Liverpool Street"}
+  "District": {
+    "od": "OD1",
+    "origin": "Fulham Broadway",
+    "destination": "Embankment",
+    "origin_lat": 51.4804,
+    "origin_lng": -0.1950,
+    "dest_lat": 51.5074,
+    "dest_lng": -0.1223,
+    "line_aliases": ["district"]
+  },
+  "Piccadilly": {
+    "od": "OD2",
+    "origin": "Turnpike Lane",
+    "destination": "South Kensington",
+    "origin_lat": 51.5904,
+    "origin_lng": -0.1028,
+    "dest_lat": 51.4941,
+    "dest_lng": -0.1738,
+    "line_aliases": ["piccadilly"]
+  },
+  "Mildmay": {
+    "od": "OD3",
+    "origin": "Highbury & Islington",
+    "destination": "Willesden Junction",
+    "origin_lat": 51.5460,
+    "origin_lng": -0.1040,
+    "dest_lat": 51.5326,
+    "dest_lng": -0.2445,
+    "line_aliases": ["mildmay", "overground"]
+  },
+  "Northern": {
+    "od": "OD4",
+    "origin": "Camden Town",
+    "destination": "London Bridge",
+    "origin_lat": 51.5392,
+    "origin_lng": -0.1426,
+    "dest_lat": 51.5052,
+    "dest_lng": -0.0864,
+    "line_aliases": ["northern"]
+  },
+  "Elizabeth line": {
+    "od": "OD5",
+    "origin": "Paddington",
+    "destination": "Liverpool Street",
+    "origin_lat": 51.5154,
+    "origin_lng": -0.1755,
+    "dest_lat": 51.5178,
+    "dest_lng": -0.0823,
+    "line_aliases": ["elizabeth"]
+  },
+  "Central": {
+    "od": "OD6",
+    "origin": "Leyton",
+    "destination": "Oxford Circus",
+    "origin_lat": 51.5566,
+    "origin_lng": -0.0053,
+    "dest_lat": 51.5152,
+    "dest_lng": -0.1419,
+    "line_aliases": ["central"]
+  },
+  "Jubilee": {
+    "od": "OD7",
+    "origin": "Canary Wharf",
+    "destination": "Waterloo",
+    "origin_lat": 51.5035,
+    "origin_lng": -0.0187,
+    "dest_lat": 51.5036,
+    "dest_lng": -0.1143,
+    "line_aliases": ["jubilee"]
+  },
+  "Metropolitan": {
+    "od": "OD8",
+    "origin": "Harrow-on-the-Hill",
+    "destination": "Liverpool Street",
+    "origin_lat": 51.5793,
+    "origin_lng": -0.3366,
+    "dest_lat": 51.5178,
+    "dest_lng": -0.0823,
+    "line_aliases": ["metropolitan"]
+  }
 }

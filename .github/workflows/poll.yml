@@ -25,6 +25,9 @@ jobs:
       - name: Poll every 2 minutes
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TFL_APP_KEY: ${{ secrets.TFL_APP_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
           git config user.name "poller"
           git config user.email "poller@users.noreply.github.com"
@@ -32,7 +35,9 @@ jobs:
           while [ $SECONDS -lt $END ]; do
             python step2_poll_tfl.py --once || echo "poll failed, will retry"
             python alert_check.py || echo "alert check failed"
+            python planner_probe.py || echo "planner probe failed"
             git add disruptions.db disruptions.csv alerts_state.json
+            [ -f planner_eval.csv ] && git add planner_eval.csv
             if ! git diff --cached --quiet; then
               git commit -qm "update disruptions"
               git pull -q --rebase --autostash || git rebase --abort || true
