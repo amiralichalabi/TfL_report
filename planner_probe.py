@@ -10,6 +10,7 @@ import csv
 import json
 import os
 import sqlite3
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -222,6 +223,7 @@ CRITICAL RULES:
 1. First determine "segment_impact": whether the official disruption actually impacts the traveler's specific segment from "{origin}" to "{destination}" on the {line} line ("severe", "minor", or "none"). Many London disruptions only affect one branch or outer section while the central/tested segment runs with minor delays or good service.
 2. If "segment_impact" is "none" or "minor", do NOT penalize the planner for still routing via {line}; evaluate "alternative_quality_score" and "rerouting_effective" fairly based on whether keeping the route is sensible (rerouting_effective can be true when keeping the line is optimal).
 3. Ignore unrelated station-level lift/escalator/step-free-access alerts when judging "alert_matches_official" for a line-level service disruption.
+4. Inspect the exact boarding and alighting stations in "Alternatives returned". If a route uses the target line ONLY on an open/unaffected sub-segment and transfers off before the suspended section (e.g. changing from Metropolitan at Wembley Park or Baker Street), treat it as an effective partial bypass rather than a failure.
 
 Return ONLY valid JSON with these exact keys:
 - "segment_impact": string ("severe", "minor", or "none")
