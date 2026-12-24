@@ -134,7 +134,7 @@ def query_tfl_journey(target):
         "top_lines_used": top_lines_str,
         "avoids_target_line": avoids,
         "has_alert": len(all_alerts) > 0,
-        "alerts_in_planner": " | ".join(all_alerts)[:800],
+        "alerts_in_planner": " | ".join(sorted(all_alerts, key=lambda x: any(k in x.lower() for k in ("step free", "step-free", "lift", "escalator"))))[:2000],
         "alternatives_summary": "; ".join(summaries),
     }
 
@@ -199,7 +199,7 @@ def query_google_routes(target):
         "top_lines_used": top_lines_str,
         "avoids_target_line": avoids,
         "has_alert": len(all_alerts) > 0,
-        "alerts_in_planner": " | ".join(all_alerts)[:800],
+        "alerts_in_planner": " | ".join(sorted(all_alerts, key=lambda x: any(k in x.lower() for k in ("step free", "step-free", "lift", "escalator"))))[:2000],
         "alternatives_summary": "; ".join(summaries),
     }
 
