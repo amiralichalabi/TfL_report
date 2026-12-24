@@ -1,0 +1,5 @@
+line,rows,avg_clarity,avg_alt_quality,avoids_line_pct,alert_match_pct
+Central,8,2.75,2.38,37.5,37.5
+Elizabeth line,8,4.5,2.25,0.0,87.5
+Metropolitan,8,5.0,2.71,25.0,100.0
+Mildmay,8,4.0,4.75,87.5,75.0
