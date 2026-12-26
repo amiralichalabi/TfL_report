@@ -41,3 +41,4 @@ probed_utc,disruption_key,od,line,severity,offset_min,planner,top_duration_min,n
   }
 }
 ",56
+2026-12-26T09:05:51+00:00,328f7bd640be7719,OD3,Mildmay,Part Suspended,16,TfL_Journey_API,37,3,Mildmay,0,1,"MILDMAY LINE: Boxing Day, 26 December, no service between Willesden Junction and Richmond / Shepherds Bush. Please use local London Buses services, and DISTRICT LINE services between Gunnersbury, Kew Gardens and Richmond. | Highbury & Islington: No Step Free Access - Step free access is not available to the Mildmay and Windrush lines due to faulty lifts. Call us on 0343 222 1234 if you need help planning your journey.",severe,4,1,0,1,"The planner correctly identified the suspension affecting the Willesden Junction segment but failed to offer a viable alternative, instead suggesting a route that relies on the suspended section of the Mildmay line.",56
