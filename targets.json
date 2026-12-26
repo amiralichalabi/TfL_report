@@ -30,7 +30,7 @@
     "dest_lat": 51.5326,
     "dest_lng": -0.2445,
     "line_aliases": ["mildmay", "overground"],
-    "segment_context": "North London section of the Mildmay line (Overground) via Camden Road, Hampstead Heath, and West Hampstead. Not affected by Stratford-east-only or Richmond/Clapham Junction-south-only disruptions."
+    "segment_context": "North London section of the Mildmay line (Overground) via Camden Road, Hampstead Heath, and West Hampstead. Not affected by Stratford-east-only or Richmond/Shepherd's Bush/Shepherds Bush/Clapham Junction-south-only disruptions beyond Willesden Junction."
   },
   "Northern": {
     "od": "OD4",
